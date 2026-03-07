@@ -1,0 +1,22 @@
+# Segurança
+.env
+
+# IDE e Logs
+.idea/
+*.log
+logs/
+
+# Pesos dos Modelos de IA
+*.pt
+*.onnx
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+
+# Imagens geradas/salvas
+*.jpg
+*.png

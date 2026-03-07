@@ -1,0 +1,9 @@
+opencv-python
+numpy
+Flask
+ultralytics
+requests
+python-telegram-bot
+paddlepaddle 
+paddleocr
+waitress

@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitor de Câmeras</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ── Reset & Base ─────────────────────────────────────────── */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #0b0d14;
+            --surface: #131720;
+            --surface-2: #1a1f2e;
+            --border: rgba(255, 255, 255, 0.07);
+            --accent: #3b82f6;
+            --accent-glow: rgba(59, 130, 246, 0.35);
+            --red: #ef4444;
+            --green: #22c55e;
+            --text: #e2e8f0;
+            --muted: #64748b;
+            --radius: 14px;
+            --transition: 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* ── Header ───────────────────────────────────────────────── */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 24px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-icon {
+            width: 34px;
+            height: 34px;
+            background: linear-gradient(135deg, var(--accent), #6366f1);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 17px;
+        }
+
+        .brand-name {
+            font-size: 1rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+        }
+
+        .brand-sub {
+            font-size: 0.72rem;
+            color: var(--muted);
+            font-weight: 400;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .live-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--green);
+            background: rgba(34, 197, 94, 0.12);
+            border: 1px solid rgba(34, 197, 94, 0.25);
+            padding: 4px 10px;
+            border-radius: 20px;
+            letter-spacing: 0.04em;
+        }
+
+        .live-badge .dot {
+            width: 6px;
+            height: 6px;
+            background: var(--green);
+            border-radius: 50%;
+            animation: pulse 1.8s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.5;
+                transform: scale(0.85);
+            }
+        }
+
+        #clock {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        #focus-hint {
+            font-size: 0.72rem;
+            color: var(--muted);
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+
+        /* ── Main Grid ────────────────────────────────────────────── */
+        main {
+            flex: 1;
+            padding: 18px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 14px;
+            min-height: 0;
+            /* Ensures grid children don't push the container height */
+            transition: var(--transition);
+        }
+
+        /* ── Camera Card ──────────────────────────────────────────── */
+        .cam-card {
+            position: relative;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            cursor: pointer;
+            transition: border-color var(--transition),
+                box-shadow var(--transition),
+                transform var(--transition);
+        }
+
+        .cam-card:hover {
+            border-color: rgba(59, 130, 246, 0.4);
+            box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.15),
+                0 8px 32px rgba(0, 0, 0, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .cam-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* ── Camera Overlay ───────────────────────────────────────── */
+        .cam-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom,
+                    rgba(0, 0, 0, 0) 55%,
+                    rgba(0, 0, 0, 0.75) 100%);
+            pointer-events: none;
+        }
+
+        .cam-label {
+            position: absolute;
+            bottom: 12px;
+            left: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            pointer-events: none;
+        }
+
+        .cam-label-text {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #fff;
+            letter-spacing: 0.02em;
+        }
+
+        .cam-status-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--green);
+            border-radius: 50%;
+            box-shadow: 0 0 6px var(--green);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        /* Top-right corner: camera number badge */
+        .cam-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 3px 9px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--muted);
+            pointer-events: none;
+        }
+
+        /* Double-click hint tooltip on hover */
+        .cam-hint {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 10px;
+            padding: 7px 14px;
+            font-size: 0.72rem;
+            color: rgba(255, 255, 255, 0.75);
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.25s;
+            pointer-events: none;
+        }
+
+        .cam-card:hover .cam-hint {
+            opacity: 1;
+        }
+
+        /* ── FOCUS MODE — single camera ───────────────────────────── */
+        main.focused {
+            grid-template-columns: 1fr;
+            grid-template-rows: 1fr;
+        }
+
+        .cam-card.hidden {
+            display: none;
+        }
+
+        .cam-card.solo {
+            border-color: rgba(59, 130, 246, 0.5);
+            box-shadow: 0 0 0 2px var(--accent-glow),
+                0 12px 48px rgba(0, 0, 0, 0.7);
+            transform: none;
+        }
+
+        /* Back button shown in focus mode */
+        #back-btn {
+            display: none;
+            position: fixed;
+            top: 74px;
+            right: 24px;
+            z-index: 200;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 16px;
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            gap: 6px;
+            align-items: center;
+            transition: background var(--transition), border-color var(--transition);
+        }
+
+        #back-btn:hover {
+            background: var(--surface);
+            border-color: rgba(59, 130, 246, 0.5);
+        }
+
+        main.focused~#back-btn,
+        body.focused #back-btn {
+            display: flex;
+        }
+
+        /* ── Footer ────────────────────────────────────────────────── */
+        footer {
+            padding: 8px 24px;
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            color: var(--muted);
+        }
+
+        /* ── Responsivo ────────────────────────────────────────────── */
+        @media (max-width: 768px) {
+            body {
+                height: auto;
+                min-height: 100vh;
+                overflow-x: hidden;
+                overflow-y: auto;
+            }
+
+            main {
+                grid-template-columns: 1fr;
+                grid-template-rows: repeat(4, minmax(200px, 1fr));
+                padding: 10px;
+                gap: 10px;
+                height: auto;
+                min-height: auto;
+            }
+
+            main.focused {
+                grid-template-rows: 1fr;
+                height: calc(100vh - 110px);
+            }
+
+            header {
+                padding: 10px 14px;
+            }
+
+            #focus-hint {
+                display: none;
+            }
+        }
+
+        /* ── Scan line overlay for aesthetic ──────────────────────── */
+        .cam-card::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(0deg,
+                    transparent,
+                    transparent 3px,
+                    rgba(0, 0, 0, 0.04) 3px,
+                    rgba(0, 0, 0, 0.04) 4px);
+            pointer-events: none;
+            border-radius: var(--radius);
+        }
+
+        /* ── Transition flash on focus ─────────────────────────────── */
+        @keyframes focusIn {
+            from {
+                opacity: 0;
+                transform: scale(0.97);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .cam-card.solo {
+            animation: focusIn 0.3s ease-out;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="brand">
+            <div class="brand-icon">📷</div>
+            <div>
+                <div class="brand-name">Monitor de Câmeras</div>
+                <div class="brand-sub">Sistema de Vigilância com IA</div>
+            </div>
+        </div>
+        <div class="header-right">
+            <span class="live-badge">
+                <span class="dot"></span>
+                AO VIVO
+            </span>
+            <span id="clock">--:--:--</span>
+            <span id="focus-hint">Duplo clique para focar</span>
+        </div>
+    </header>
+
+    <main id="grid">
+        <div class="cam-card" id="card-0" ondblclick="toggleFocus(0)">
+            <img src="/video_feed/0" alt="Câmera 1" loading="lazy">
+            <div class="cam-overlay"></div>
+            <div class="cam-badge">CH 1</div>
+            <div class="cam-label">
+                <span class="cam-status-dot"></span>
+                <span class="cam-label-text">Câmera 1</span>
+            </div>
+            <div class="cam-hint">⊞ Duplo clique para expandir</div>
+        </div>
+
+        <div class="cam-card" id="card-1" ondblclick="toggleFocus(1)">
+            <img src="/video_feed/1" alt="Câmera 2" loading="lazy">
+            <div class="cam-overlay"></div>
+            <div class="cam-badge">CH 2</div>
+            <div class="cam-label">
+                <span class="cam-status-dot"></span>
+                <span class="cam-label-text">Câmera 2</span>
+            </div>
+            <div class="cam-hint">⊞ Duplo clique para expandir</div>
+        </div>
+
+        <div class="cam-card" id="card-2" ondblclick="toggleFocus(2)">
+            <img src="/video_feed/2" alt="Câmera 3" loading="lazy">
+            <div class="cam-overlay"></div>
+            <div class="cam-badge">CH 3</div>
+            <div class="cam-label">
+                <span class="cam-status-dot"></span>
+                <span class="cam-label-text">Câmera 3</span>
+            </div>
+            <div class="cam-hint">⊞ Duplo clique para expandir</div>
+        </div>
+
+        <div class="cam-card" id="card-3" ondblclick="toggleFocus(3)">
+            <img src="/video_feed/3" alt="Câmera 4" loading="lazy">
+            <div class="cam-overlay"></div>
+            <div class="cam-badge">CH 4</div>
+            <div class="cam-label">
+                <span class="cam-status-dot"></span>
+                <span class="cam-label-text">Câmera 4</span>
+            </div>
+            <div class="cam-hint">⊞ Duplo clique para expandir</div>
+        </div>
+    </main>
+
+    <!-- Botão de voltar (modo foco) -->
+    <button id="back-btn" onclick="exitFocus()">
+        ◀ Voltar às 4 câmeras
+    </button>
+
+    <footer>
+        <span>4 câmeras ativas &nbsp;·&nbsp; YOLOv8 + OCR</span>
+        <span id="date-str">--/--/----</span>
+    </footer>
+
+    <script>
+        /* ── Relógio em tempo real ─────────────────────────────────────── */
+        function updateClock() {
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            document.getElementById('clock').textContent =
+                `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+            document.getElementById('date-str').textContent =
+                `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`;
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+
+        /* ── Lógica de foco por duplo clique ───────────────────────────── */
+        let currentFocus = null; // índice da câmera em foco (null = grade normal)
+
+        function toggleFocus(idx) {
+            if (currentFocus === idx) {
+                exitFocus();
+            } else {
+                enterFocus(idx);
+            }
+        }
+
+        function enterFocus(idx) {
+            currentFocus = idx;
+            const grid = document.getElementById('grid');
+            grid.classList.add('focused');
+            document.body.classList.add('focused');
+
+            for (let i = 0; i < 4; i++) {
+                const card = document.getElementById(`card-${i}`);
+                if (i === idx) {
+                    card.classList.remove('hidden');
+                    card.classList.add('solo');
+                    // Atualiza hint para indicar que duplo clique sai do foco
+                    card.querySelector('.cam-hint').textContent = '⊠ Duplo clique para sair';
+                } else {
+                    card.classList.add('hidden');
+                    card.classList.remove('solo');
+                }
+            }
+            document.getElementById('back-btn').style.display = 'flex';
+        }
+
+        function exitFocus() {
+            currentFocus = null;
+            const grid = document.getElementById('grid');
+            grid.classList.remove('focused');
+            document.body.classList.remove('focused');
+
+            for (let i = 0; i < 4; i++) {
+                const card = document.getElementById(`card-${i}`);
+                card.classList.remove('hidden', 'solo');
+                card.querySelector('.cam-hint').textContent = '⊞ Duplo clique para expandir';
+            }
+            document.getElementById('back-btn').style.display = 'none';
+        }
+
+        /* Tecla Escape também sai do modo foco */
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && currentFocus !== null) exitFocus();
+        });
+    </script>
+</body>
+
+</html>
