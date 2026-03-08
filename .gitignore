@@ -1,5 +1,7 @@
 # Segurança
 .env
+users_autorizados.txt
+
 
 # IDE e Logs
 .idea/

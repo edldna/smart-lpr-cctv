@@ -5,7 +5,7 @@ import numpy as np
 import logging
 
 from core.tracker import VehicleTracker
-from services.telegram import TelegramNotifier
+from services.telegram_notifier import TelegramNotifier
 
 logger = logging.getLogger(__name__)
 

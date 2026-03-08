@@ -16,7 +16,7 @@ from config import (
     MIN_FRAMES_TO_TRACK, ROI_FRACTION, ROI_FRACTION_PERSON,
     ENABLE_PLATE_OCR, DRAW_BOXES
 )
-from services.telegram import TelegramNotifier
+from services.telegram_notifier import TelegramNotifier
 from core.camera_utils import select_best_plate_camera
 from core.locks import yolo_lock, ocr_lock
 

@@ -1,7 +1,9 @@
 import requests
 import threading
 import io
+import os
 import logging
+from config import AUTHORIZED_USERS_FILE
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +41,26 @@ class TelegramNotifier:
 
     def _send_photo_sync(self, image_bytes: bytes, caption: str):
         url = f"{self.base_url}/sendPhoto"
-        for chat_id in self.chat_ids:
+        
+        # Load dynamic chat ids
+        dynamic_chat_ids = set()
+        try:
+            if os.path.exists(AUTHORIZED_USERS_FILE):
+                with open(AUTHORIZED_USERS_FILE, "r") as f:
+                    for line in f:
+                        line = line.strip()
+                        if not line:
+                            continue
+                        
+                        parts = line.split(",", 1)
+                        if parts[0]:
+                            dynamic_chat_ids.add(parts[0])
+        except Exception as e:
+            logger.error(f"Erro ao ler arquivo de usuários autorizados: {e}")
+            
+        all_chat_ids = set(self.chat_ids) | dynamic_chat_ids
+        
+        for chat_id in all_chat_ids:
             try:
                 files = {"photo": ("alert.jpg", io.BytesIO(image_bytes), "image/jpeg")}
                 data  = {"chat_id": chat_id, "caption": caption}

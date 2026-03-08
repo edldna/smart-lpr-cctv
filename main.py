@@ -10,7 +10,7 @@ from config import (
     ROI_FRACTION, PLATE_CANDIDATE_CAM_INDICES
 )
 
-from services.telegram import TelegramNotifier
+from services.telegram_notifier import TelegramNotifier
 from core.stream import CameraStream
 from core.tracker import YOLO_DISPONIVEL
 from api.routes import init_app

@@ -13,6 +13,11 @@ BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 _chat_ids_str = os.getenv("CHAT_IDS", "")
 CHAT_IDS = [int(cid.strip()) for cid in _chat_ids_str.split(",")] if _chat_ids_str else []
 
+# Variáveis do Bot de Registro
+WAITING_PASSWORD = int(os.getenv("WAITING_PASSWORD", "1"))
+SECRET_PASSWORD_HASH = os.getenv("SECRET_PASSWORD_HASH", "").strip('"\'')
+AUTHORIZED_USERS_FILE = os.getenv("AUTHORIZED_USERS_FILE", "users_autorizados.txt")
+
 # --- Câmeras ---
 RTSP_BASE_URL = os.getenv("RTSP_BASE_URL", "")
 
